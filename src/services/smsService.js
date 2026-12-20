@@ -10,6 +10,7 @@ const {
   BULKVS_AUTH_TOKEN, 
   BULKVS_FROM_NUMBER 
 } = require('../config/env');
+const farazsms = require('../providers/farazsms');
 
 /**
  * Process an inbound SMS message
@@ -188,9 +189,45 @@ async function sendVIRestSMS(from, to, message) {
   }
 }
 
+/**
+ * Send a simple SMS via Faraz SMS
+ *
+ * @param {string|string[]} to
+ * @param {string} message
+ * @param {string} [from]
+ * @param {string} [numberFormat]
+ */
+async function sendFarazSMS(to, message, from, numberFormat) {
+  return farazsms.sendSimple(to, message, from, numberFormat);
+}
+
+/**
+ * Send a pattern / OTP SMS via Faraz SMS
+ *
+ * @param {string} code
+ * @param {string} recipient
+ * @param {Object<string, string>} [attributes]
+ * @param {string} [from]
+ * @param {string} [numberFormat]
+ */
+async function sendFarazPatternSMS(code, recipient, attributes, from, numberFormat) {
+  return farazsms.sendPattern(code, recipient, attributes, from, numberFormat);
+}
+
+/**
+ * Fetch Faraz SMS account balance
+ */
+async function getFarazSMSBalance() {
+  return farazsms.getBalance();
+}
+
 module.exports = {
   processInboundSMS,
   processSmsMessageVI,
   sendBulkVSSMS,
-  sendVIRestSMS
+  sendVIRestSMS,
+  sendFarazSMS,
+  sendFarazPatternSMS,
+  getFarazSMSBalance,
+  farazsms
 };

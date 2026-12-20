@@ -1,12 +1,12 @@
 # SMS API Gateway
 
-This project is a Node.js Express application that acts as an API gateway for sending and receiving SMS messages through multiple providers (BulkVS and VoIP Innovations). It also includes a basic JWT-based authentication system.
+This project is a Node.js Express application that acts as an API gateway for sending and receiving SMS messages through multiple providers (BulkVS, VoIP Innovations, and Faraz SMS). It also includes a basic JWT-based authentication system.
 
 ## Features
 
-*   **SMS Sending:** Send SMS messages via BulkVS and VoIP Innovations REST APIs.
+*   **SMS Sending:** Send SMS messages via BulkVS, VoIP Innovations, and Faraz SMS REST APIs.
 *   **SMS Receiving:** Handle incoming SMS webhooks from BulkVS and VoIP Innovations (V1 SOAP-like and V2 REST).
-*   **Multiple Provider Support:** Integrates with BulkVS and VoIP Innovations.
+*   **Multiple Provider Support:** Integrates with BulkVS, VoIP Innovations, and Faraz SMS (`farazsms`).
 *   **Authentication:** JWT-based authentication for protected routes (e.g., sending SMS).
 *   **Request Logging:** Logs incoming HTTP requests.
 *   **Error Handling:** Centralized error handling middleware.
@@ -20,10 +20,12 @@ This project is a Node.js Express application that acts as an API gateway for se
 │   ├── config          # Environment variables and configuration
 │   ├── controllers     # Request handlers for different routes
 │   ├── middleware      # Express middleware (auth, logging, error handling, webhook parsing)
+│   ├── providers       # SMS provider clients (Faraz SMS)
 │   ├── routes          # API route definitions
 │   ├── services        # Business logic (authentication, SMS processing)
 │   ├── utils           # Utility functions (crypto, formatters, XML helpers)
 │   └── server.js       # Main Express server setup
+├── tests               # Unit tests with mocked HTTP calls
 ├── .env.example        # Example environment variables
 ├── package.json        # Project dependencies and scripts
 └── README.md           # This file
@@ -34,7 +36,7 @@ This project is a Node.js Express application that acts as an API gateway for se
 
 *   Node.js (version 14.x or higher recommended)
 *   npm (comes with Node.js)
-*   Access credentials for BulkVS and/or VoIP Innovations APIs.
+*   Access credentials for BulkVS, VoIP Innovations, and/or Faraz SMS APIs.
 
 ## Setup
 
@@ -74,6 +76,12 @@ This project is a Node.js Express application that acts as an API gateway for se
     VI_API_USERNAME='your_vi_api_username' # Username for VoIP Innovations API authentication
     VI_API_PASSWORD='your_vi_api_password' # Password for VoIP Innovations API authentication
     # Note: For the VI REST API (mysmsforward.com), credentials are also VI_API_USERNAME and VI_API_PASSWORD, used for Basic Auth.
+
+    # Faraz SMS Provider Configuration
+    FARAZSMS_API_KEY='your_farazsms_api_key' # API key sent as the case-sensitive Api-Key header
+    FARAZSMS_LINE_NUMBER='your_farazsms_line_number' # Default sender line number (for example 3000...)
+    FARAZSMS_NUMBER_FORMAT='english' # Recipient number format: english or persian
+    FARAZSMS_BASE_URL='https://api.iranpayamak.com' # Faraz SMS web service base URL
     ```
     **Important:** Replace placeholder values like `'your_jwt_secret_key'` with your actual credentials and secrets.
 
@@ -198,6 +206,98 @@ These endpoints require a valid JWT in the `Authorization` header.
           }
         }
         ```
+
+*   **`POST /api/FarazSMS/V1/send`**
+    *   Sends a simple SMS via Faraz SMS (`POST https://api.iranpayamak.com/ws/v1/sms/simple`).
+    *   Authenticates to Faraz SMS with the `Api-Key` header.
+    *   **Headers:** `Authorization: <your_jwt_token>`
+    *   **Request Body:**
+        ```json
+        {
+          "to": "09120000000", // Can be a single number (string) or an array of numbers
+          "message": "Your SMS message content",
+          "from": "3000..." // Optional, defaults to FARAZSMS_LINE_NUMBER from .env
+        }
+        ```
+    *   Official field names are also accepted: `recipients`, `text`, `line_number`, and `number_format`.
+    *   **Response (Success):**
+        ```json
+        {
+          "success": true,
+          "data": {
+            "messageId": "send_request_id_from_farazsms",
+            "status": "sent",
+            "to": ["09120000000"],
+            "from": "3000...",
+            "timestamp": "iso_timestamp"
+          }
+        }
+        ```
+
+*   **`POST /api/FarazSMS/V1/pattern`**
+    *   Sends a pattern / OTP SMS via Faraz SMS (`POST https://api.iranpayamak.com/ws/v1/sms/pattern`).
+    *   **Headers:** `Authorization: <your_jwt_token>`
+    *   **Request Body:**
+        ```json
+        {
+          "code": "PATTERN_CODE",
+          "recipient": "09120000000",
+          "attributes": {
+            "var1": "val1"
+          },
+          "from": "3000..." // Optional, defaults to FARAZSMS_LINE_NUMBER from .env
+        }
+        ```
+    *   **Response (Success):**
+        ```json
+        {
+          "success": true,
+          "data": {
+            "messageId": "send_request_id_from_farazsms",
+            "status": "sent",
+            "to": ["09120000000"],
+            "from": "3000...",
+            "timestamp": "iso_timestamp"
+          }
+        }
+        ```
+
+*   **`GET /api/FarazSMS/V1/balance`**
+    *   Returns the Faraz SMS account balance (`GET https://api.iranpayamak.com/ws/v1/account/balance`).
+    *   **Headers:** `Authorization: <your_jwt_token>`
+    *   **Response (Success):**
+        ```json
+        {
+          "success": true,
+          "data": {
+            "balanceAmount": 5000,
+            "balanceCount": 25
+          }
+        }
+        ```
+
+### Faraz SMS provider (`farazsms`)
+
+The `farazsms` provider is exported from `src/providers/farazsms.js` and re-exported by `src/services/smsService.js`.
+
+Configuration:
+
+*   `FARAZSMS_API_KEY` — required API key sent as the `Api-Key` header
+*   `FARAZSMS_LINE_NUMBER` — default sender line
+*   `FARAZSMS_NUMBER_FORMAT` — `english` (default) or `persian`
+*   `FARAZSMS_BASE_URL` — defaults to `https://api.iranpayamak.com`
+
+Usage:
+
+```javascript
+const { farazsms } = require('./src/services/smsService');
+
+await farazsms.sendSimple(['09120000000'], 'Hello from Faraz SMS');
+await farazsms.sendPattern('PATTERN_CODE', '09120000000', { var1: 'val1' });
+await farazsms.getBalance();
+```
+
+`sendSimple` accepts a single recipient or an array. Pattern attributes are sent as a JSON object of variable names to values.
 
 ## Logging
 
