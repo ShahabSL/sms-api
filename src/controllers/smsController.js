@@ -286,10 +286,103 @@ async function sendVIRestSMS(req, res) {
   }
 }
 
+/**
+ * Send a simple SMS via Faraz SMS
+ */
+async function sendFarazSMS(req, res) {
+  console.log('Faraz SMS send request received');
+
+  const { to, message, from, recipients, text, line_number, number_format } = req.body;
+  const destination = to || recipients;
+  const body = message || text;
+  const lineNumber = from || line_number;
+
+  if (!destination || !body) {
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields: to and message are required'
+    });
+  }
+
+  const result = await smsService.sendFarazSMS(destination, body, lineNumber, number_format);
+
+  if (result.success) {
+    res.status(200).json({
+      success: true,
+      data: result.data
+    });
+  } else {
+    res.status(result.statusCode || 500).json({
+      success: false,
+      error: result.error
+    });
+  }
+}
+
+/**
+ * Send a pattern / OTP SMS via Faraz SMS
+ */
+async function sendFarazPatternSMS(req, res) {
+  console.log('Faraz SMS pattern send request received');
+
+  const { code, to, recipient, attributes, from, line_number, number_format } = req.body;
+  const destination = recipient || to;
+  const lineNumber = from || line_number;
+
+  if (!code || !destination) {
+    return res.status(400).json({
+      success: false,
+      error: 'Missing required fields: code and recipient are required'
+    });
+  }
+
+  const result = await smsService.sendFarazPatternSMS(
+    code,
+    destination,
+    attributes,
+    lineNumber,
+    number_format
+  );
+
+  if (result.success) {
+    res.status(200).json({
+      success: true,
+      data: result.data
+    });
+  } else {
+    res.status(result.statusCode || 500).json({
+      success: false,
+      error: result.error
+    });
+  }
+}
+
+/**
+ * Fetch Faraz SMS account balance
+ */
+async function getFarazSMSBalance(req, res) {
+  const result = await smsService.getFarazSMSBalance();
+
+  if (result.success) {
+    res.status(200).json({
+      success: true,
+      data: result.data
+    });
+  } else {
+    res.status(result.statusCode || 500).json({
+      success: false,
+      error: result.error
+    });
+  }
+}
+
 module.exports = {
   handleBulkVSWebhook,
   handleVIV1Webhook,
   handleVIV2Webhook,
   sendBulkVSSMS,
-  sendVIRestSMS
+  sendVIRestSMS,
+  sendFarazSMS,
+  sendFarazPatternSMS,
+  getFarazSMSBalance
 };

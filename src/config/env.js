@@ -13,5 +13,11 @@ module.exports = {
   
   // BulkVS
   BULKVS_AUTH_TOKEN: process.env.BULKVS_AUTH_TOKEN,
-  BULKVS_FROM_NUMBER: process.env.BULKVS_FROM_NUMBER
+  BULKVS_FROM_NUMBER: process.env.BULKVS_FROM_NUMBER,
+
+  // Faraz SMS
+  FARAZSMS_API_KEY: process.env.FARAZSMS_API_KEY,
+  FARAZSMS_LINE_NUMBER: process.env.FARAZSMS_LINE_NUMBER,
+  FARAZSMS_NUMBER_FORMAT: process.env.FARAZSMS_NUMBER_FORMAT || 'english',
+  FARAZSMS_BASE_URL: process.env.FARAZSMS_BASE_URL || 'https://api.iranpayamak.com'
 };
